@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'; connect-src 'self'">
+<meta name="robots" content="noindex, nofollow">
+<title>FPO Invoice + GST E-Invoice Bridge · Open MSME</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> FPO e-Invoice Bridge <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <span class="tag" id="data-file" title="Where your register is stored"></span>
+    <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Agriculture · farmer producer organisations · India</p>
+    <h1>GST invoices and e-invoice IRNs for an FPO's produce sales</h1>
+    <p class="lede">Record your produce lots and buyers, raise a tax invoice or a bill of supply at the rate your own rate table gives for the HSN, pack and date, make the e-invoice file for the IRP, and check the IRP's signed reply before its IRN and QR code go on the invoice.</p>
+    <div class="who">
+      <span class="pill">GST-registered FPOs selling to institutional buyers</span>
+      <span class="pill reg">Rule 46 · Rule 48(4) · Rule 49 CGST Rules · Notifications 9/2025 and 10/2025-CT(Rate)</span>
+      <span class="pill">Runs on your machine, sends nothing</span>
+    </div>
+  </section>
+
+  <p class="flash" id="setup" hidden></p>
+
+  <nav class="tabs seg" aria-label="Sections">
+    <button type="button" data-tab="docs" aria-pressed="true">Invoices</button>
+    <button type="button" data-tab="lots" aria-pressed="false">Produce lots</button>
+    <button type="button" data-tab="buyers" aria-pressed="false">Buyers</button>
+    <button type="button" data-tab="rates" aria-pressed="false">Rate table</button>
+    <button type="button" data-tab="settings" aria-pressed="false">Settings</button>
+  </nav>
+
+  <p class="flash" id="flash" role="status" aria-live="polite" hidden></p>
+
+  <!-- ───────── invoices ───────── -->
+  <section class="card panel" id="panel-docs">
+    <h2>New tax invoice or bill of supply</h2>
+    <p class="hint">The tool decides which: lots at a nil rate go on a bill of supply, taxable lots on a tax invoice. It will not put both on one document. Nothing is saved until you press Issue.</p>
+    <form id="sale-form">
+      <div class="row3">
+        <div class="field"><label for="s-buyer">Buyer</label><select id="s-buyer" required></select></div>
+        <div class="field"><label for="s-date">Document date <span class="hint">the date of supply</span></label><input type="date" id="s-date" required></div>
+        <div class="field"><label for="s-pos">Place of supply <span class="hint">state where the goods are delivered</span></label><select id="s-pos"></select></div>
+      </div>
+      <div id="s-lines"></div>
+      <div class="btnrow">
+        <button class="btn ghost" type="button" id="s-add">Add a line</button>
+      </div>
+      <div class="field"><label for="s-note">Note on the document <span class="hint">optional: order number, vehicle, terms</span></label><input type="text" id="s-note"></div>
+      <div id="s-preview" aria-live="polite"></div>
+      <div class="btnrow"><button class="btn primary" type="submit" id="s-issue">Issue</button></div>
+    </form>
+
+    <h2>Register</h2>
+    <p class="hint">Issued documents are never edited or deleted. A mistake is put right with a credit note, or, inside the IRP's window, by cancelling the IRN. Newest first.</p>
+    <div id="register"></div>
+
+    <div id="doc-panel" class="card-ish" hidden>
+      <h3 id="doc-title"></h3>
+      <div id="doc-body"></div>
+    </div>
+  </section>
+
+  <!-- ───────── lots ───────── -->
+  <section class="card panel" id="panel-lots" hidden>
+    <h2>Produce lots</h2>
+    <p class="hint">A lot is produce you hold to sell: what it is, its HSN, how it is packed and how much there is. What is left is worked out from the register every time. Once something is sold from a lot, its HSN and pack cannot change.</p>
+    <form id="lot-form">
+      <input type="hidden" id="l-id">
+      <div class="row3">
+        <div class="field"><label for="l-name">Produce <span class="hint">as it goes on the invoice</span></label><input type="text" id="l-name" required placeholder="e.g. Rice, sona masuri, raw"></div>
+        <div class="field"><label for="l-hsn">HSN <span class="hint">4, 6 or 8 digits; at least 6 if last year's turnover was above Rs 5 crore</span></label><input type="text" id="l-hsn" inputmode="numeric" required placeholder="e.g. 10063020"></div>
+        <div class="field"><label for="l-date">Aggregated or received on</label><input type="date" id="l-date" required></div>
+        <div class="field"><label for="l-qty">Quantity</label><input type="text" id="l-qty" inputmode="decimal" required placeholder="e.g. 120.5"></div>
+        <div class="field"><label for="l-unit">Unit</label><select id="l-unit"></select></div>
+        <div class="field"><label for="l-pack">Pack size <span class="hint">kg or litre per pack; 0 if loose</span></label><input type="text" id="l-pack" inputmode="decimal" required placeholder="e.g. 50"></div>
+      </div>
+      <fieldset class="field">
+        <legend>Is it <strong>pre-packaged and labelled</strong>? <span class="hint">That means a labelled pack for retail sale of not more than 25 kg or 25 litre, which must carry the Legal Metrology declarations. Whether it has a brand does not matter.</span></legend>
+        <label class="inline"><input type="radio" name="l-ppl" value="no"> No: loose, or in packs over 25 kg / 25 litre</label>
+        <label class="inline"><input type="radio" name="l-ppl" value="yes"> Yes: labelled pack of up to 25 kg / 25 litre</label>
+      </fieldset>
+      <div class="field"><label for="l-notes">Notes <span class="hint">grade, members, warehouse</span></label><input type="text" id="l-notes"></div>
+      <div class="btnrow"><button class="btn primary" type="submit" id="l-save">Save lot</button><button class="btn ghost" type="button" id="l-new">Clear</button></div>
+    </form>
+    <div id="lots"></div>
+  </section>
+
+  <!-- ───────── buyers ───────── -->
+  <section class="card panel" id="panel-buyers" hidden>
+    <h2>Buyers</h2>
+    <p class="hint">The GSTIN is checked character by character and gives the buyer's state. Leave it empty for an unregistered buyer: such sales get no IRN. Documents already issued keep the buyer's details as they were then.</p>
+    <form id="buyer-form">
+      <input type="hidden" id="b-id">
+      <div class="row3">
+        <div class="field"><label for="b-gstin">GSTIN</label><input type="text" id="b-gstin" autocomplete="off" placeholder="15 characters, or empty"></div>
+        <div class="field"><label for="b-legalName">Legal name</label><input type="text" id="b-legalName" required></div>
+        <div class="field"><label for="b-tradeName">Trade name <span class="hint">optional</span></label><input type="text" id="b-tradeName"></div>
+        <div class="field"><label for="b-addr1">Address</label><input type="text" id="b-addr1" required></div>
+        <div class="field"><label for="b-addr2">Address line 2 <span class="hint">optional</span></label><input type="text" id="b-addr2"></div>
+        <div class="field"><label for="b-loc">Town or city</label><input type="text" id="b-loc" required></div>
+        <div class="field"><label for="b-pin">PIN code</label><input type="text" id="b-pin" inputmode="numeric" required></div>
+        <div class="field"><label for="b-state">State <span class="hint">only for an unregistered buyer</span></label><select id="b-state"></select></div>
+      </div>
+      <div class="btnrow"><button class="btn primary" type="submit">Save buyer</button><button class="btn ghost" type="button" id="b-new">Clear</button></div>
+    </form>
+    <div id="buyers"></div>
+  </section>
+
+  <!-- ───────── rates ───────── -->
+  <section class="card panel" id="panel-rates" hidden>
+    <h2>Rate table</h2>
+    <p class="hint">Every rate the tool charges comes from this table, by the lot's HSN (longest match), its pre-packaged-and-labelled answer and the date of supply. A lot with no row is refused, never treated as exempt. A row you have not confirmed keeps every document that uses it a draft. Confirm a row only after checking it against the notification text.</p>
+    <div class="note"><p>The starter rows are copied from one official compilation, the West Bengal Commercial Taxes consolidated rate chart of goods (in force from 22 September 2025, amended up to 31 March 2026), with its serial numbers. Changes after 31 March 2026, including those from 1 November 2026, are not in it. They load unconfirmed.</p></div>
+    <div class="btnrow"><button class="btn ghost" type="button" id="r-starters">Load starter rows (cereals, flour, pulses, honey)</button></div>
+    <form id="rate-form">
+      <input type="hidden" id="r-id">
+      <div class="row3">
+        <div class="field"><label for="r-hsn">HSN <span class="hint">chapter, heading or tariff item, 2 to 8 digits</span></label><input type="text" id="r-hsn" inputmode="numeric" required></div>
+        <div class="field"><label for="r-pack">Covers</label>
+          <select id="r-pack">
+            <option value="NOT_PPL">Only goods not pre-packaged and labelled</option>
+            <option value="PPL">Only pre-packaged and labelled goods</option>
+            <option value="ANY">Any pack</option>
+          </select></div>
+        <div class="field"><label for="r-rate">GST rate</label>
+          <select id="r-rate">
+            <option value="">Choose</option>
+            <option value="0">Nil or exempt (bill of supply)</option>
+            <option value="5">5%</option>
+            <option value="18">18%</option>
+            <option value="40">40%</option>
+            <option value="0.25">0.25%</option>
+            <option value="1.5">1.5%</option>
+            <option value="3">3%</option>
+            <option value="12">12% (listed goods only from 22 Sep 2025)</option>
+            <option value="28">28% (listed goods only from 22 Sep 2025)</option>
+          </select></div>
+        <div class="field"><label for="r-from">In force from</label><input type="date" id="r-from" required></div>
+        <div class="field"><label for="r-to">Until <span class="hint">empty if still in force</span></label><input type="date" id="r-to"></div>
+        <div class="field"><label for="r-notification">Notification</label><input type="text" id="r-notification" placeholder="e.g. Notification 10/2025-Central Tax (Rate)"></div>
+        <div class="field"><label for="r-serial">Serial number in it</label><input type="text" id="r-serial"></div>
+        <div class="field"><label for="r-description">Goods, as the notification describes them</label><input type="text" id="r-description" required></div>
+        <div class="field"><label for="r-source">Where you read it <span class="hint">URL or gazette copy</span></label><input type="text" id="r-source"></div>
+      </div>
+      <div class="btnrow"><button class="btn primary" type="submit">Save rate row</button><button class="btn ghost" type="button" id="r-new">Clear</button></div>
+    </form>
+    <div id="rates"></div>
+  </section>
+
+  <!-- ───────── settings ───────── -->
+  <section class="card panel" id="panel-settings" hidden>
+    <h2>Your business</h2>
+    <form id="settings-form">
+      <div class="row3">
+        <div class="field"><label for="g-gstin">GSTIN</label><input type="text" id="g-gstin" autocomplete="off" required></div>
+        <div class="field"><label for="g-legalName">Legal name</label><input type="text" id="g-legalName" required></div>
+        <div class="field"><label for="g-tradeName">Trade name <span class="hint">optional</span></label><input type="text" id="g-tradeName"></div>
+        <div class="field"><label for="g-addr1">Address</label><input type="text" id="g-addr1" required></div>
+        <div class="field"><label for="g-addr2">Address line 2 <span class="hint">optional</span></label><input type="text" id="g-addr2"></div>
+        <div class="field"><label for="g-loc">Town or city</label><input type="text" id="g-loc" required></div>
+        <div class="field"><label for="g-pin">PIN code</label><input type="text" id="g-pin" inputmode="numeric" required></div>
+        <div class="field"><label for="g-highestTurnover">Highest aggregate turnover of any year from 2017-18 <span class="hint">Rs; decides whether you need IRNs</span></label><input type="text" id="g-highestTurnover" inputmode="decimal" placeholder="leave empty if you do not know"></div>
+        <div class="field"><label for="g-aato">AATO as the GST portal shows it <span class="hint">Rs; last year's aggregate turnover; decides the 30-day reporting limit and 6-digit HSN</span></label><input type="text" id="g-aato" inputmode="decimal" placeholder="leave empty if you do not know"></div>
+        <div class="field"><label for="g-invPrefix">Tax invoice number prefix</label><input type="text" id="g-invPrefix"></div>
+        <div class="field"><label for="g-bosPrefix">Bill of supply number prefix</label><input type="text" id="g-bosPrefix"></div>
+        <div class="field"><label for="g-crnPrefix">Credit note number prefix</label><input type="text" id="g-crnPrefix"></div>
+      </div>
+      <p class="hint">Turnover counts exempt sales too. Numbers run from 1 in each series each financial year (April to March) and are at most 16 characters with the prefix.</p>
+      <div class="field"><label for="g-irpKeyPem">IRP public key <span class="hint">optional: the PEM text from the e-invoice portal; with it the tool also checks the QR's signature</span></label><textarea id="g-irpKeyPem" rows="4"></textarea></div>
+      <div class="btnrow"><button class="btn primary" type="submit">Save business</button></div>
+    </form>
+
+    <h2>Statutory figures</h2>
+    <p class="hint">Each is editable because a notification can change it. The tool uses your figure. Check current rules.</p>
+    <form id="params-form">
+      <div class="row3">
+        <div class="field"><label for="p-eInvoiceThreshold">E-invoice turnover threshold (Rs) <span class="hint">Notification 10/2023-Central Tax</span></label><input type="text" id="p-eInvoiceThreshold" inputmode="decimal"></div>
+        <div class="field"><label for="p-thresholdFrom">Threshold in force from</label><input type="date" id="p-thresholdFrom"></div>
+        <div class="field"><label for="p-reportingAato">30-day limit applies from AATO (Rs) <span class="hint">GSTN advisory</span></label><input type="text" id="p-reportingAato" inputmode="decimal"></div>
+        <div class="field"><label for="p-reportingDays">Reporting limit (days)</label><input type="text" id="p-reportingDays" inputmode="numeric"></div>
+        <div class="field"><label for="p-cancelHours">IRN cancellation window (hours) <span class="hint">e-invoice FAQ Q79</span></label><input type="text" id="p-cancelHours" inputmode="numeric"></div>
+        <div class="field"><label for="p-schema12From">Write schema version 1.2 from <span class="hint">check the IRP's notes</span></label><input type="date" id="p-schema12From"></div>
+      </div>
+      <div class="btnrow"><button class="btn ghost" type="submit">Save figures</button></div>
+    </form>
+
+    <h2>Your data</h2>
+    <p class="hint">Everything is in one file on this machine, readable by anyone who can read your user account's files: <span class="mono" id="data-file-full"></span>. Back it up by copying it. The tool makes no network connection: it never contacts the IRP, a GSP or anyone else.</p>
+  </section>
+
+  <div class="note">
+    <p>A billing aid, not tax advice. The rates are yours, from your rate table; the tool checks them only for shape. It cannot make an IRN: only the IRP issues one, and you upload the file and paste its reply here. Domestic B2B and B2C goods sales only, all under forward charge.</p>
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Open MSME · free tools for small businesses · MIT licensed</span>
+    <span><a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a></span>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

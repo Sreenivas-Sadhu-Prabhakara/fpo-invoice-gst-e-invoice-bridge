@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'">
+<title>FPO Invoice + GST E-Invoice Bridge · Open MSME</title>
+<meta name="description" content="A free, local GST billing tool for farmer producer organisations: tax invoices and bills of supply from produce lots at rates from your own rate table, the e-invoice file for the IRP, and a check of the IRP's signed reply before the IRN and QR go on the invoice.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> FPO e-Invoice Bridge <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Agriculture · farmer producer organisations · India</p>
+    <h1>GST invoices and e-invoice IRNs for an FPO's produce sales</h1>
+    <p class="lede">Once an FPO's turnover crosses Rs 5 crore, every produce sale to a registered buyer needs an e-invoice: an IRN from the government's Invoice Registration Portal and its signed QR code on the invoice. Much farm produce is exempt, and whether a lot is depends on how it is packed. This tool keeps your lots, buyers and rate table, raises the right document, makes the IRP file and checks the IRP's reply.</p>
+    <div class="who">
+      <span class="pill">GST-registered FPOs selling to institutional buyers</span>
+      <span class="pill reg">Rule 46 · Rule 48(4) · Rule 49 CGST Rules · Notifications 9/2025 and 10/2025-CT(Rate)</span>
+      <span class="pill">One jar, runs on your own machine</span>
+    </div>
+  </section>
+
+  <div class="prose">
+
+    <h2>What it does</h2>
+    <p><strong>Produce lots.</strong> Each lot records the produce, its HSN code, unit, quantity, pack size and one answer: is it <em>pre-packaged and labelled</em>? That means a labelled pack for retail sale of not more than 25 kg or 25 litre. It is the test the exemption list uses, and a brand has nothing to do with it. The tool refuses "yes" for a 50 kg sack. It warns when a 10 kg labelled bag is answered "no". What is left of a lot is counted from the register, and no document can sell more than that.</p>
+    <p><strong>Your rate table.</strong> Every rate comes from a row you keep: HSN prefix, which packs it covers, rate, dates, and the notification and serial number. A lot is matched to the longest HSN prefix, its pack answer and the date of supply. <strong>A lot with no matching row is refused, never treated as exempt.</strong> A row you have not confirmed against the notification keeps any document that uses it a draft. Optional starter rows (wheat, maize, rice, millets, wheat flour, pulses, honey) load unconfirmed with their serial numbers.</p>
+    <p><strong>The right document.</strong> Lots at nil go on a <em>bill of supply</em>, which needs no IRN. Taxable lots go on a <em>tax invoice</em>. The tool will not mix them on one document. CGST and SGST apply when the place of supply is your own state, IGST otherwise. Credit notes take back goods or reduce a price at the rate the original was issued at.</p>
+    <p><strong>IRN or not, and why.</strong> Every document says <em>IRN needed</em>, <em>no IRN needed</em> or <em>cannot tell yet</em>, with the rule behind the answer. Until you enter your turnover it says it cannot tell. It never says no.</p>
+    <p><strong>The IRP round trip.</strong> The tool writes the e-invoice JSON. You upload it through your GSP, your accounting software or the IRP's offline tool, and paste the reply back. The tool decodes the signed QR and compares every field the IRP certified with the document. With the IRP's public key on file it also checks the signature. Then it prints the invoice with the IRN and the QR code, drawn by its own encoder. Until then, the print says <strong>NOT VALID FOR ISSUE</strong>.</p>
+
+    <h2>Who it's for</h2>
+    <p>Farmer producer companies and co-operatives registered for GST that sell grain, pulses, flour, honey and other produce to mills, processors, institutional kitchens and traders, and their accountants. Open MSME tools for the rest of an FPO's work: <a href="https://sreenivas-sadhu-prabhakara.github.io/fpo-pooling-split-payment-ledger/">pooling and member payments</a>, <a href="https://sreenivas-sadhu-prabhakara.github.io/weighbridge-slip-digitizer/">weighbridge slips</a> and <a href="https://sreenivas-sadhu-prabhakara.github.io/fpo-member-shareholding-registry/">the member register</a>.</p>
+
+    <h2>The rules it implements</h2>
+    <div class="tablewrap" tabindex="0">
+    <table class="breakdown">
+      <tr><td><strong>Rule</strong></td><td><strong>In the tool</strong></td></tr>
+      <tr><td>Rule 48(4) CGST Rules; Notification 10/2023-Central Tax</td><td>IRN needed for B2B supplies once the highest aggregate turnover of any year from 2017-18 exceeds Rs 5 crore (from 1 August 2023). Editable.</td></tr>
+      <tr><td>GSTN advisory on the reporting time limit</td><td>With AATO of Rs 10 crore or more, the IRP refuses a document more than 30 days old. The tool will not issue or export one. Editable.</td></tr>
+      <tr><td>GST e-invoice FAQ version 1.3, Q11</td><td>No e-invoicing for nil-rated or wholly exempt supplies: a bill of supply is issued instead.</td></tr>
+      <tr><td>FAQ Q61, Q62, Q70</td><td>The QR comes from the IRP as text. It must be printed on the invoice itself, not on a separate sheet, and carries the GSTINs, number, date, value, line count, main HSN and IRN.</td></tr>
+      <tr><td>FAQ Q79, Q80</td><td>An IRN can be cancelled within 24 hours. Its number can never be used again.</td></tr>
+      <tr><td>Notifications 9/2025 and 10/2025-Central Tax (Rate), from 22 September 2025</td><td>The rate table. 10/2025 replaced 2/2017 as the exemption list. 12% and 28% are not offered by default, and a row at either rate from that date needs its notification.</td></tr>
+      <tr><td>Notification 78/2020-Central Tax</td><td>At least 6-digit HSN on invoices once last year's turnover exceeds Rs 5 crore.</td></tr>
+      <tr><td>Rules 46 and 49 CGST Rules</td><td>Numbers of up to 16 characters, one series per document type, restarting each financial year.</td></tr>
+    </table>
+    </div>
+    <p>Every figure and its source is listed in the README. Rates are yours: the starter rows come from the West Bengal Commercial Taxes consolidated rate chart (amended to 31 March 2026), which calls itself "for reference only". Check each row against the notification before you confirm it.</p>
+
+    <h2>Worked example (made up)</h2>
+    <p>The FPO, buyer and figures below are invented. The FPO is in Karnataka, and its highest turnover since 2017-18 is Rs 6.2 crore. It sells a mill in Karnataka 37 labelled 10 kg bags of rice at Rs 523.35 and 3 more at Rs 498.80. Rice in such bags is pre-packaged and labelled: the confirmed row gives 5% (Notification 9/2025, Schedule I, Sl. 48 in the compilation).</p>
+    <pre tabindex="0">Tax invoice INV/1 · place of supply Karnataka (29)
+Line 1   37 BAG x 523.35  = 19,363.95   CGST 2.5% 484.10   SGST 2.5% 484.10   20,332.15
+Line 2    3 BAG x 498.80  =  1,496.40   CGST 2.5%  37.41   SGST 2.5%  37.41    1,571.22
+Total value 20,860.35 · CGST 521.51 · SGST 521.51 · invoice total 21,903.37
+IRN needed: highest turnover Rs 6,20,00,000.00 exceeds Rs 5,00,00,000.00</pre>
+    <p>2.5% of 19,363.95 is 484.09875, which rounds half up to 484.10 for each of CGST and SGST. The tool writes the IRP file and you upload it. A pasted reply whose QR says the total is 21,903.73 is refused: <em>TotInvVal in the signed QR is '21903.73' but the document total is 21903.37</em>. The right reply is recorded, and the printed invoice carries the IRN and the QR.</p>
+    <p>The same day, 10 quintal of loose raw rice in 50 kg gunny bags goes to a buyer at Rs 3,200 a quintal. Those sacks are not pre-packaged and labelled, so the row gives nil (Notification 10/2025, Sl. 67). The tool issues <strong>bill of supply BOS/1</strong> for Rs 32,000.00 and says no IRN is needed. Two bags of the rice come back: credit note CN/1 at the invoice's 5% is Rs 1,046.70 + 26.17 + 26.17 = Rs 1,099.04, and it needs an IRN of its own.</p>
+
+    <h2>Install &amp; run</h2>
+    <p>One jar, nothing outside the JDK. With Java 21 or later and Maven:</p>
+    <pre tabindex="0">git clone https://github.com/Sreenivas-Sadhu-Prabhakara/fpo-invoice-gst-e-invoice-bridge
+cd fpo-invoice-gst-e-invoice-bridge
+mvn -q package
+java -jar target/fpo-invoice-gst-e-invoice-bridge.jar
+
+# another port or data file
+java -jar target/fpo-invoice-gst-e-invoice-bridge.jar -addr 127.0.0.1:8140 -data ~/fpo-invoices.json
+
+# run the tests
+mvn -q test</pre>
+    <p>Then open <code>http://127.0.0.1:8080/</code>. It binds to the loopback address only.</p>
+
+    <h2>What it stores</h2>
+    <p>One JSON file at the <code>-data</code> path, written atomically with owner-only permissions. It holds your buyers' GSTINs and addresses, your lots, your rate table and the register. A refused change is rolled back. An empty or damaged file is refused with a message, never opened as an empty register. There is no account and no telemetry, and no connection is made to the IRP, a GSP or anyone else.</p>
+
+    <h2>Scope and accuracy</h2>
+    <div class="note">
+      <p>A billing aid, not tax advice. It cannot make an IRN. It covers domestic sales of goods under forward charge only: no exports, SEZ, reverse charge, cess, discounts, debit notes, e-way bills, B2C dynamic QR or reverse-charge self-invoices. It issues a tax invoice and a separate bill of supply rather than a combined invoice-cum-bill of supply. The IRP file follows the schema's field names but was not validated against a live IRP. The IRP checks it on upload. The printed page is the tool's own layout, not a prescribed form. No FPO-specific GST relief was found, so the general rules apply. Rates, thresholds and time limits change by notification: check current rules.</p>
+    </div>
+
+  </div>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Open MSME · free tools for small businesses · MIT licensed</span>
+    <span><a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a></span>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+</body>
+</html>
