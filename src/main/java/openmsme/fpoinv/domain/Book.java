@@ -421,6 +421,11 @@ public final class Book {
         if (date != null && date.isBefore(ref.date())) {
             issues.add(err("A credit note cannot be dated before the document it corrects (" + ref.date() + ")."));
         }
+        LocalDate s34 = LocalDate.of(Integer.parseInt(ref.fy().substring(0, 4)) + 1, 11, 30);
+        if (ref.taxable() && date != null && date.isAfter(s34)) {
+            issues.add(new Issue("warn", "The supply on " + ref.number() + " was made in " + ref.fy() + ". Section 34(2) of the CGST Act lets a credit note reduce your tax only if it is declared by 30 November after that year ("
+                    + s34 + "), or by the annual return if filed earlier. The GST on this credit note will not come off your tax: ask your adviser before you refund it to the buyer."));
+        }
         long[] retQty = new long[ref.lines().size()];
         long[] credited = new long[ref.lines().size()];
         for (Document d : docs) {
@@ -547,6 +552,13 @@ public final class Book {
         if (!number.matches("[A-Z1-9][A-Z0-9/-]{0,15}")) {
             throw new IllegalStateException("the next number " + number + " is longer than 16 characters or not in the allowed form; shorten the prefix under Settings");
         }
+        // a prefix changed or swapped during the year can land on a number already given out
+        for (Document x : docs) {
+            if (x.fy().equals(fy) && x.number().equals(number)) {
+                throw new IllegalStateException("the next number " + number + " was already used in " + fy + " by " + x.kindLabel().toLowerCase()
+                        + " of " + x.date() + ". Choose a prefix under Settings that no document this year has used");
+            }
+        }
         Document ref = c.ref();
         Document d = new Document(docs.size() + 1, c.docType(), c.taxable(), number, fy, c.date(), now.format(STAMP),
                 settings.supplier(), c.buyer(), c.pos(), List.copyOf(c.lines()), ref == null ? 0 : ref.id(),
@@ -671,11 +683,14 @@ public final class Book {
      */
     public Issue reportingWindow(LocalDate date, LocalDate today) {
         long age = Duration.between(date.atStartOfDay(), today.atStartOfDay()).toDays();
-        if (age <= params.reportingDays()) {
+        // The document date is day 1: the GSTN advisory of 5 Nov 2024 says one dated 1 April cannot be reported after 30 April.
+        LocalDate last = date.plusDays(params.reportingDays() - 1L);
+        if (!today.isAfter(last)) {
             return null;
         }
-        String rule = "With AATO of Rs " + Money.inr(params.reportingAato()) + " or more the IRP refuses a document more than "
-                + params.reportingDays() + " days old (GSTN advisory); this one is " + age + " days old.";
+        String rule = "With AATO of Rs " + Money.inr(params.reportingAato()) + " or more the IRP accepts a document only within "
+                + params.reportingDays() + " days, counting its date as day 1 (GSTN advisory: dated 1 April, not after 30 April). This one dated "
+                + date + " could be reported until " + last + "; it is " + age + " days old.";
         if (settings.aato() == null) {
             return new Issue("warn", rule + " Enter your AATO under Settings so the tool can tell.");
         }

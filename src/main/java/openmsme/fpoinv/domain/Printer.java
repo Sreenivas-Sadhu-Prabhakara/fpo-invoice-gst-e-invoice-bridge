@@ -51,10 +51,10 @@ public final class Printer {
         party(b, d.docType().equals("CRN") ? "Recipient" : "Buyer (bill to)", d.buyer());
         b.append("</div>");
 
-        b.append("<div class=\"tablewrap\" tabindex=\"0\"><table class=\"index\"><thead><tr><th>Sl</th><th>Description</th><th>HSN</th><th>Qty</th><th>Price per unit</th><th>Value</th>");
+        b.append("<div class=\"tablewrap\" tabindex=\"0\"><table class=\"index\"><thead><tr><th>Sl</th><th>Description</th><th>HSN</th><th>Qty</th><th>Price per unit (Rs)</th><th>Value (Rs)</th>");
         boolean intra = d.pos() == d.supplier().state();
         if (d.taxable()) {
-            b.append("<th>Rate</th>").append(intra ? "<th>CGST</th><th>SGST</th>" : "<th>IGST</th>").append("<th>Total</th>");
+            b.append("<th>Rate</th>").append(intra ? "<th>CGST (Rs)</th><th>SGST (Rs)</th>" : "<th>IGST (Rs)</th>").append("<th>Total (Rs)</th>");
         }
         b.append("</tr></thead><tbody>");
         int n = 1;

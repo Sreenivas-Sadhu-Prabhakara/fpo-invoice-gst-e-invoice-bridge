@@ -9,6 +9,7 @@ import static openmsme.fpoinv.domain.Fixtures.riceRates;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -189,8 +190,51 @@ class BookTest {
         riceRates(b);
         Lot l = b.saveLot("", lot("10063020", "400", "BAG", "10", true));
         Book.Computed late = b.computeSale("B1", TODAY.minusDays(31), null, List.of(line(l.id(), "1", "520")), TODAY);
-        assertTrue(has(late, "error", "refuses a document more than 30 days old"));
-        assertTrue(b.computeSale("B1", TODAY.minusDays(30), null, List.of(line(l.id(), "1", "520")), TODAY).ok());
+        assertTrue(has(late, "error", "accepts a document only within 30 days"));
+        assertTrue(b.computeSale("B1", TODAY.minusDays(29), null, List.of(line(l.id(), "1", "520")), TODAY).ok());
+    }
+
+    @Test
+    void aCreditNoteAfterTheSection34DeadlineIsWarnedAbout() {
+        Book b = book(SIX_CRORE);
+        riceRates(b);
+        Lot l = b.saveLot("", lot("10063020", "400", "BAG", "10", true));
+        Document inv = sell(b, "B1", l.id(), "40", "350", LocalDate.of(2026, 3, 20));
+        // FY 2025-26 supply: the deadline was 30 November 2026
+        Book.Computed ok = b.computeCredit(inv.id(), LocalDate.of(2026, 11, 30), List.of(new Book.CreditLine(0, 10_000, 350_000)), TODAY);
+        assertFalse(has(ok, "warn", "Section 34(2)"));
+        Book.Computed late = b.computeCredit(inv.id(), TODAY, List.of(new Book.CreditLine(0, 10_000, 350_000)), TODAY);
+        assertTrue(has(late, "warn", "Section 34(2)"), late.issues().toString());
+        assertTrue(has(late, "warn", "2026-11-30"));
+    }
+
+    @Test
+    void aRenamedPrefixCannotReuseANumberAlreadyGivenOut() {
+        Book b = book(SIX_CRORE);
+        riceRates(b);
+        Lot l = b.saveLot("", lot("10063020", "400", "BAG", "10", true));
+        sell(b, "B1", l.id(), "1", "520", TODAY);
+        sell(b, "B1", l.id(), "1", "520", TODAY);
+        // the tax invoice series moves to a new prefix and the old one goes to bills of supply
+        b.saveSettings(new Settings(b.settings.supplier(), b.settings.highestTurnover(), null, "INV/", "TI/", "CN/", ""));
+        Lot loose = b.saveLot("", lot("10063020", "40", "QTL", "50", false));
+        Book.Computed bos = b.computeSale("B1", TODAY, null, List.of(line(loose.id(), "1", "3200")), TODAY);
+        assertEquals("BOS", bos.docType());
+        IllegalStateException e = assertThrows(IllegalStateException.class, () -> b.issue(bos, "", NOW));
+        assertTrue(e.getMessage().contains("TI/1 was already used"), e.getMessage());
+    }
+
+    @Test
+    void theThirtyDayWindowCountsTheDocumentDateAsDayOneAsTheAdvisoryDoes() {
+        // GSTN advisory of 5 Nov 2024: an invoice dated 1 April 2025 cannot be reported after 30 April 2025.
+        Book b = book(60_00_00_000L);
+        b.saveSettings(new Settings(b.settings.supplier(), b.settings.highestTurnover(), 12_00_00_000_00L, "TI/", "BS/", "CN/", ""));
+        LocalDate dated = LocalDate.of(2025, 4, 1);
+        assertNull(b.reportingWindow(dated, LocalDate.of(2025, 4, 30)));
+        Model.Issue may1 = b.reportingWindow(dated, LocalDate.of(2025, 5, 1));
+        assertNotNull(may1);
+        assertEquals("error", may1.level());
+        assertTrue(may1.text().contains("until 2025-04-30"), may1.text());
     }
 
     // ---------------------------------------------------------------- risk 5: arithmetic on the document

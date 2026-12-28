@@ -201,8 +201,8 @@
 
   function lineRows(lines, taxable) {
     var intra = lines.length && lines[0].intra;
-    var head = ["Lot / goods", "HSN", "Qty", "Price", "Value"];
-    if (taxable) head = head.concat(["Rate"], intra ? ["CGST", "SGST"] : ["IGST"], ["Total"]);
+    var head = ["Lot / goods", "HSN", "Qty", "Price (Rs per unit)", "Value (Rs)"];
+    if (taxable) head = head.concat(["Rate"], intra ? ["CGST (Rs)", "SGST (Rs)"] : ["IGST (Rs)"], ["Total (Rs)"]);
     head.push("Rate from");
     return table(head, lines.map(function (l) {
       var r = [l.description, l.hsn, l.qty + " " + l.unit, l.price, l.taxable];
@@ -243,9 +243,20 @@
     if (c.issues.length) box.appendChild(issuesList(c.issues));
   }
 
+  /* A date left at the day the page was loaded is moved to today before anything is issued, and the user looks again. */
+  function freshDate(input) {
+    var was = S.today;
+    return api("GET", "/api/state").then(function (s) {
+      if (s.today !== was && input.value === was) {
+        input.value = s.today;
+        throw new Error("The date was " + was + ", the day this page was opened. It is now " + s.today + ": check the date and press Issue again.");
+      }
+    });
+  }
+
   byId("sale-form").addEventListener("submit", function (ev) {
     ev.preventDefault();
-    api("POST", "/api/issue", saleBody()).then(function (d) {
+    freshDate(byId("s-date")).then(function () { return api("POST", "/api/issue", saleBody()); }).then(function (d) {
       flash(d.kind + " " + d.number + " issued for Rs " + d.total + ".", "ok");
       clear(byId("s-lines")); byId("s-note").value = ""; byId("s-date").value = ""; byId("s-buyer").value = ""; byId("s-pos").value = "";
       openDoc = d.id;
@@ -369,7 +380,7 @@
     inputs.forEach(function (i) { i.q.addEventListener("input", cprev); i.v.addEventListener("input", cprev); });
     date.addEventListener("change", cprev);
     body.appendChild(button("Issue credit note", "btn primary", function () {
-      api("POST", "/api/credit/issue", cbody()).then(function (c) {
+      freshDate(date).then(function () { return api("POST", "/api/credit/issue", cbody()); }).then(function (c) {
         flash(c.kind + " " + c.number + " issued for Rs " + c.total + ".", "ok"); openDoc = c.id; return load();
       }).catch(fail);
     }));

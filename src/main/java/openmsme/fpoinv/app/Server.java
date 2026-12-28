@@ -128,6 +128,8 @@ final class Server {
                 route(ex, method + " " + path, q);
             } catch (IllegalArgumentException e) {
                 sendError(ex, 400, e.getMessage());
+            } catch (ArithmeticException e) {
+                sendError(ex, 400, "a quantity, price or total is too large to work out");
             } catch (IllegalStateException e) {
                 sendError(ex, 409, e.getMessage());
             } catch (IOException e) {
@@ -265,7 +267,7 @@ final class Server {
             throw new IllegalArgumentException("choose the rate");
         }
         long bp = Money.parseRupees(raw, "rate");
-        if (!RateTable.RATES.contains((int) bp)) {
+        if (bp > 10_000 || !RateTable.RATES.contains((int) bp)) { // over 100% would wrap round in the int cast
             throw new IllegalArgumentException("rate must be one of the GST rates");
         }
         return (int) bp;

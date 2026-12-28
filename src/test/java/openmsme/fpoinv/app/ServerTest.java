@@ -101,6 +101,21 @@ class ServerTest {
     }
 
     @Test
+    void junkNumbersAreRefusedWithAnAnswer() throws Exception {
+        // 42949677.96% is 2^32 + 500 hundredths of a percent: it must not wrap round to 5%
+        HttpResponse<String> rate = call("POST", "/api/rate", "{\"hsn\":\"0910\",\"pack\":\"ANY\",\"rate\":\"42949677.96\",\"from\":\"2025-09-22\",\"description\":\"Ginger\",\"notification\":\"x\"}", base);
+        assertEquals(400, rate.statusCode(), rate.body());
+        ok("PUT", "/api/settings", "{\"gstin\":\"" + Fixtures.FPO + "\",\"legalName\":\"Kaveri FPC Ltd\",\"addr1\":\"1 Road\",\"loc\":\"Mandya\",\"pin\":\"571401\","
+                + "\"highestTurnover\":\"\",\"aato\":\"\",\"invPrefix\":\"TI/\",\"bosPrefix\":\"BS/\",\"crnPrefix\":\"CN/\",\"irpKeyPem\":\"\"}");
+        ok("POST", "/api/buyer", "{\"gstin\":\"" + Fixtures.MILL + "\",\"legalName\":\"Mysuru Mills\",\"addr1\":\"2 Road\",\"loc\":\"Mysuru\",\"pin\":\"570001\"}");
+        ok("POST", "/api/rate/starters", "");
+        ok("POST", "/api/lot", "{\"name\":\"Rice\",\"hsn\":\"10063020\",\"unit\":\"KGS\",\"qty\":\"9999999999999\",\"packSize\":\"0\",\"ppl\":\"no\",\"date\":\"2026-12-01\"}");
+        HttpResponse<String> huge = call("POST", "/api/preview", "{\"buyerId\":\"B1\",\"date\":\"2026-12-28\",\"lines\":[{\"lotId\":\"L1\",\"qty\":\"9999999999999\",\"price\":\"9999999999999\"}]}", base);
+        assertEquals(400, huge.statusCode(), huge.body());
+        assertTrue(huge.body().contains("too large"), huge.body());
+    }
+
+    @Test
     void crossOriginWritesAreRefused() throws Exception {
         assertEquals(403, call("POST", "/api/rate/starters", "", "http://evil.example").statusCode());
         assertEquals(400, call("GET", "/api/doc?id=x", null, null).statusCode());
